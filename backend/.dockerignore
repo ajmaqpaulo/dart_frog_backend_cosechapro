@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+test/
+.vscode/
+.idea/
+Dockerfile
+README.md
+*.log

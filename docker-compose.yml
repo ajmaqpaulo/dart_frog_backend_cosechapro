@@ -1,0 +1,42 @@
+# Compose para correr el backend de CosechaPro localmente.
+# El frontend Flutter NO se mete aqui — corre nativo en Chrome/Android.
+#
+# Uso (cuando estes listo):
+#   docker compose up -d --build
+#   open http://localhost:8080/health/ready
+#
+# Las variables sensibles viven en backend/.env (no commiteado).
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: cosechapro-api
+    restart: unless-stopped
+    environment:
+      DART_FROG_PORT: "8080"
+      # JWT_SECRET debe tener minimo 32 chars. El backend rechaza fallbacks
+      # cortos con un WARN en stderr — ver routes/auth/login.dart.
+      JWT_SECRET: ${JWT_SECRET:-cambia_este_secret_en_produccion_min_32_chars}
+      SHUTDOWN_TIMEOUT_SECONDS: "20"
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  # Prometheus opcional para scrape de /metrics. Comentar si no se necesita.
+  prometheus:
+    image: prom/prometheus:v3.0.0
+    container_name: cosechapro-prometheus
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      backend:
+        condition: service_healthy

@@ -1,0 +1,13 @@
+# Scrape config minimal para que `docker compose --profile observability up`
+# levante Prometheus con CosechaPro como target. Para produccion, mover a
+# Grafana Cloud / VictoriaMetrics con auth.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: cosechapro-backend
+    static_configs:
+      - targets:
+          - backend:8080
+    metrics_path: /metrics
